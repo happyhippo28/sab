@@ -1,0 +1,77 @@
+-- Steal Time Brainrot Exploit Script
+-- Optimized for Potassium & similar executors
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+-- CONFIGURATION
+local Settings = {
+    AutoFarm = true,
+    SpeedHack = 1.5, -- Multiplier (1.5 = 50% faster)
+    AutoSell = true,
+    TeleportToItems = true,
+}
+
+-- Helper: Find GUI elements dynamically
+local function FindGuiElement(namePattern)
+    local found = nil
+    for _, gui in pairs(Player.PlayerGui:GetChildren()) do
+        if gui:IsA("ScreenGui") then
+            found = gui:FindFirstChildWhichIsA("TextButton", true) or gui:FindFirstChildWhichIsA("ImageButton", true)
+            if found and string.find(string.lower(found.Name), string.lower(namePattern)) then
+                return found
+            end
+        end
+    end
+    return nil
+end
+
+-- FEATURE: Speed Hack
+if Settings.SpeedHack > 1 then
+    local char = Player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.WalkSpeed = char.Humanoid.WalkSpeed * Settings.SpeedHack
+    end
+end
+
+-- FEATURE: Auto Collect / Click Items
+RunService.RenderStepped:Connect(function()
+    if not Settings.AutoFarm then return end
+    
+    local mousePos = Player:GetMouse()
+    local target = mousePos.Target
+    
+    if target and target:IsA("BasePart") then
+        local name = string.lower(target.Name)
+        -- Common item names in brainrot games
+        if string.find(name, "coin") or string.find(name, "brain") or string.find(name, "item") then
+            -- Simulate click
+            if Settings.TeleportToItems then
+                local root = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    root.CFrame = CFrame.new(target.Position + Vector3.new(0, 2, 0))
+                end
+            else
+                -- Just click it remotely
+                local btn = FindGuiElement("collect") or FindGuiElement("interact")
+                if btn then
+                    pcall(function() btn:Activate() end)
+                end
+            end
+        end
+    end
+end)
+
+-- FEATURE: Auto Sell
+game:GetService("ReplicatedStorage").RemoteEvents.SellItem.OnClientEvent:Connect(function()
+    if Settings.AutoSell then
+        local sellBtn = FindGuiElement("sell")
+        if sellBtn then
+            pcall(function() sellBtn:Activate() end)
+        end
+    end
+end)
+
+print("[+] Script Loaded Successfully")
